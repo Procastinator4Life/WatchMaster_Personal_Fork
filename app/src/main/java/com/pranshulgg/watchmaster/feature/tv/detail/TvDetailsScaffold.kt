@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 package com.pranshulgg.watchmaster.feature.tv.detail
 
 import android.annotation.SuppressLint
@@ -71,13 +72,63 @@ import java.time.format.DateTimeFormatter
 import com.pranshulgg.watchmaster.feature.lists.AddToListSheet
 import com.pranshulgg.watchmaster.feature.tv.detail.ui.ChangeBackdropSheet
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.core.graphics.toColorInt
+import com.pranshulgg.watchmaster.core.prefs.LocalAppPrefs
+import com.pranshulgg.watchmaster.core.ui.theme.WatchMasterTheme
+import com.pranshulgg.watchmaster.core.ui.theme.rememberArtworkColor
+import com.materialkolor.PaletteStyle
+
 @OptIn(
     ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalMaterial3Api::class
 )
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun TvDetailsScaffold(
+    id: Long,
+    seasonNumber: Int,
+    targetEpisodeNumber: Int? = null,
+    scrollBehavior: FloatingToolbarScrollBehavior,
+    viewModel: TvDetailsViewModel,
+    watchlistViewModel: WatchlistViewModel,
+    navController: NavController
+) {
+    val prefs = LocalAppPrefs.current
+
+    val watchlistFlow = remember(id) { watchlistViewModel.item(id) }
+    val watchlistItem by watchlistFlow.collectAsStateWithLifecycle()
+
+    val tv = viewModel.state
+    val backdrop = watchlistItem?.backdropOverride ?: tv?.backdropOverride ?: tv?.backdrop_path
+    val tint = rememberArtworkColor(backdrop)
+
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+    // The page always sits inside this theme, so nothing is rebuilt when the colour arrives
+    WatchMasterTheme(
+        darkTheme = isDark,
+        seedColor = tint ?: Color(prefs.themeColor.toColorInt()),
+        themeVariantType = prefs.themeVariant,
+        dynamicColor = tint == null && prefs.useDynamicColor,
+        applySystemUi = false,
+        artworkTint = tint,
+        paletteStyleOverride = if (tint != null) PaletteStyle.Fidelity else null
+    ) {
+        TvDetailsScaffoldContent(
+            id = id,
+            seasonNumber = seasonNumber,
+            targetEpisodeNumber = targetEpisodeNumber,
+            scrollBehavior = scrollBehavior,
+            viewModel = viewModel,
+            watchlistViewModel = watchlistViewModel,
+            navController = navController
+        )
+    }
+}
+@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
+@Composable
+private fun TvDetailsScaffoldContent(
     id: Long,
     seasonNumber: Int,
     targetEpisodeNumber: Int? = null,

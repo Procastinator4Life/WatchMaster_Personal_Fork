@@ -58,7 +58,7 @@ fun TvHeroHeader(
     val genreList = getTvGenreNames(genre.map { it.id })
 
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
-    val backdropHeight = if (isTablet) 480.dp else 340.dp
+    val backdropHeight = if (isTablet) 480.dp else 460.dp
 
     Box(modifier = Modifier.fillMaxWidth()) {
         AsyncImage(
@@ -68,7 +68,7 @@ fun TvHeroHeader(
                 .fillMaxWidth()
                 .height(backdropHeight),
             contentScale = ContentScale.Crop,
-            alignment = Alignment.TopCenter
+            alignment = if (isTablet) Alignment.TopCenter else Alignment.Center
         )
 
         MediaDetailsScreenHeader(
