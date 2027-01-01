@@ -24,6 +24,8 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 
+import androidx.compose.ui.graphics.lerp
+
 
 val LocalStatusColors = staticCompositionLocalOf {
     MediaStatusColors(
@@ -106,40 +108,44 @@ fun WatchMasterTheme(
 
 }
 
-// Builds the background and surfaces from the artwork's hue, as clean deep shades in dark
-// mode and soft pastels in light mode
+// Blends a tint from the artwork's hue into the scheme's own surfaces
 private fun ColorScheme.withArtworkTint(tint: Color, dark: Boolean): ColorScheme {
     val hsl = FloatArray(3)
     ColorUtils.colorToHSL(tint.toArgb(), hsl)
     val hue = hsl[0]
-    val saturation = hsl[1].coerceIn(0.4f, 0.7f)
+    val saturation = hsl[1].coerceIn(0.3f, 0.55f)
+
+    // 0 = the scheme's own surfaces, 1 = full artwork tint
+    val strength = if (dark) 0.65f else 0.5f
 
     fun tone(lightness: Float) =
         Color(ColorUtils.HSLToColor(floatArrayOf(hue, saturation, lightness)))
 
+    fun mix(base: Color, lightness: Float) = lerp(base, tone(lightness), strength)
+
     return if (dark) {
         copy(
-            background = tone(0.10f),
-            surface = tone(0.10f),
-            surfaceDim = tone(0.08f),
-            surfaceBright = tone(0.22f),
-            surfaceContainerLowest = tone(0.07f),
-            surfaceContainerLow = tone(0.12f),
-            surfaceContainer = tone(0.14f),
-            surfaceContainerHigh = tone(0.17f),
-            surfaceContainerHighest = tone(0.20f),
+            background = mix(background, 0.10f),
+            surface = mix(surface, 0.10f),
+            surfaceDim = mix(surfaceDim, 0.08f),
+            surfaceBright = mix(surfaceBright, 0.22f),
+            surfaceContainerLowest = mix(surfaceContainerLowest, 0.07f),
+            surfaceContainerLow = mix(surfaceContainerLow, 0.12f),
+            surfaceContainer = mix(surfaceContainer, 0.14f),
+            surfaceContainerHigh = mix(surfaceContainerHigh, 0.17f),
+            surfaceContainerHighest = mix(surfaceContainerHighest, 0.20f),
         )
     } else {
         copy(
-            background = tone(0.96f),
-            surface = tone(0.96f),
-            surfaceDim = tone(0.88f),
-            surfaceBright = tone(0.97f),
-            surfaceContainerLowest = tone(0.99f),
-            surfaceContainerLow = tone(0.95f),
-            surfaceContainer = tone(0.93f),
-            surfaceContainerHigh = tone(0.91f),
-            surfaceContainerHighest = tone(0.89f),
+            background = mix(background, 0.96f),
+            surface = mix(surface, 0.96f),
+            surfaceDim = mix(surfaceDim, 0.88f),
+            surfaceBright = mix(surfaceBright, 0.97f),
+            surfaceContainerLowest = mix(surfaceContainerLowest, 0.99f),
+            surfaceContainerLow = mix(surfaceContainerLow, 0.95f),
+            surfaceContainer = mix(surfaceContainer, 0.93f),
+            surfaceContainerHigh = mix(surfaceContainerHigh, 0.91f),
+            surfaceContainerHighest = mix(surfaceContainerHighest, 0.89f),
         )
     }
 }
