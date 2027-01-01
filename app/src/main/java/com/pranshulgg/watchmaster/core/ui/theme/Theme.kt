@@ -123,7 +123,7 @@ private fun ColorScheme.withArtworkTint(tint: Color, dark: Boolean): ColorScheme
 
     fun mix(base: Color, lightness: Float) = lerp(base, tone(lightness), strength)
 
-    return if (dark) {
+    val tinted = if (dark) {
         copy(
             background = mix(background, 0.10f),
             surface = mix(surface, 0.10f),
@@ -148,4 +148,12 @@ private fun ColorScheme.withArtworkTint(tint: Color, dark: Boolean): ColorScheme
             surfaceContainerHighest = mix(surfaceContainerHighest, 0.89f),
         )
     }
+
+    // Badges use the tertiary colours. Make them match the artwork instead of clashing.
+    return tinted.copy(
+        tertiary = tinted.primary,
+        onTertiary = tinted.onPrimary,
+        tertiaryContainer = tinted.primaryContainer,
+        onTertiaryContainer = tinted.onPrimaryContainer,
+    )
 }
