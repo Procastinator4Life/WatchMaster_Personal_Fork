@@ -34,6 +34,7 @@ import com.pranshulgg.watchmaster.core.ui.theme.ShapeRadius
 import com.pranshulgg.watchmaster.data.local.entity.MovieBundle
 import com.pranshulgg.watchmaster.data.local.entity.WatchlistItemEntity
 import androidx.compose.ui.platform.LocalConfiguration
+import com.pranshulgg.watchmaster.core.prefs.DisplayPrefs
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -48,7 +49,7 @@ fun MovieHeroHeader(
 ) {
     
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
-    val backdropHeight = if (isTablet) 480.dp else 340.dp
+    val backdropHeight = if (isTablet) 480.dp else 460.dp
 
     Box(modifier = Modifier.fillMaxWidth()) {
         AsyncImage(
@@ -153,13 +154,16 @@ fun MovieHeroHeader(
                     )
                 }
 
-                MediaChip(
-                    "%.1f".format(watchlistItem?.avgRating),
-                    containerColor = MaterialTheme.colorScheme.tertiary,
-                    contentColor = MaterialTheme.colorScheme.onTertiary,
-                    shapeRadius = ShapeRadius.Small,
-                    icon = R.drawable.star_24px
-                )
+                val avgRating = watchlistItem?.avgRating
+                if (avgRating != null && !DisplayPrefs.hideRatings) {
+                    MediaChip(
+                        "%.1f".format(avgRating),
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary,
+                        shapeRadius = ShapeRadius.Small,
+                        icon = R.drawable.star_24px
+                    )
+                }
             }
         }
     }

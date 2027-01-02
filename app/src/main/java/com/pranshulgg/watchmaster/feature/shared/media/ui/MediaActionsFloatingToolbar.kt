@@ -10,7 +10,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,6 +61,10 @@ import com.pranshulgg.watchmaster.feature.shared.media.ui.watchstatus.buttonIcon
 import com.pranshulgg.watchmaster.feature.shared.media.ui.watchstatus.confirmAction
 import com.pranshulgg.watchmaster.feature.shared.media.ui.watchstatus.dialogMessage
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+
 private data class MenuItemOptionList(
     val title: String,
     val leading: Int,
@@ -68,11 +72,106 @@ private data class MenuItemOptionList(
     val isInterruptOption: Boolean = false
 )
 
-private data class UiState(
-    val showDialog: Boolean = false,
-    val expanded: Boolean = false,
-    val statusMenuExpanded: Boolean = false
-)
+/**
+ * The split "Mark as watching" style button with its chevron menu and confirmation dialog.
+ * Used in the floating toolbar, or on its own inside a page.
+ */
+@Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+fun MediaStatusActionButton(
+    itemStatus: WatchStatus,
+    actions: FloatingToolbarMediaActionsParams,
+    isTv: Boolean = false,
+    canMoveToWatchlist: Boolean = true,
+    canSkipSeason: Boolean = true,
+    opensDownward: Boolean = false,
+) {
+    val menuItemContentColor = MaterialTheme.colorScheme.surfaceContainer
+    val menuItemContentTextStyle = MaterialTheme.typography.labelLarge
+
+    var showDialog by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+
+    val density = LocalDensity.current
+    val yOffsetPx = remember(density, opensDownward) {
+        with(density) { (if (opensDownward) 52.dp else (-60).dp).roundToPx() }
+    }
+
+    // Options that live in the split-button's chevron popup
+    val statusMenuOptionList = listOfNotNull(
+        MenuItemOptionList(
+            "Move to Watchlist",
+            R.drawable.bookmark_24px,
+            { actions.moveToWatchlist() }
+        ).takeIf { itemStatus == WatchStatus.WATCHING && canMoveToWatchlist },
+        MenuItemOptionList(
+            "Interrupt",
+            R.drawable.pause_24px,
+            { actions.interruptWatching() }, isInterruptOption = true
+        ).takeIf { itemStatus == WatchStatus.WATCHING },
+        MenuItemOptionList(
+            "Dropped",
+            R.drawable.close_24px,
+            { actions.dropItem() }
+        ).takeIf { itemStatus == WatchStatus.WATCHING },
+        MenuItemOptionList(
+            "Skip season",
+            R.drawable.play_arrow_24px,
+            { actions.skipWatching() }
+        ).takeIf {
+            isTv && canSkipSeason &&
+                itemStatus != WatchStatus.FINISHED && itemStatus != WatchStatus.SKIPPED
+        }
+    )
+
+    Box {
+        SplitStatusButton(
+            itemStatus = itemStatus,
+            hasStatusOptions = statusMenuOptionList.isNotEmpty(),
+            onMainClick = {
+                if (itemStatus == WatchStatus.WATCHING) {
+                    actions.finishWatching()
+                } else {
+                    showDialog = true
+                }
+            },
+            onChevronClick = { menuOpen = !menuOpen },
+            solid = opensDownward
+        )
+
+        if (menuOpen) {
+            StatusOptionsPopup(
+                options = statusMenuOptionList,
+                yOffsetPx = yOffsetPx,
+                opensDownward = opensDownward,
+                menuItemContentColor = menuItemContentColor,
+                menuItemContentTextStyle = menuItemContentTextStyle,
+                onDismiss = { menuOpen = false },
+                onOptionSelected = { option ->
+                    menuOpen = false
+                    option.action()
+                }
+            )
+        }
+    }
+
+    TextAlertDialog(
+        show = showDialog,
+        title = "Watch status",
+        message = itemStatus.dialogMessage(isTv = isTv),
+        confirmText = "Confirm",
+        onConfirm = {
+            itemStatus.confirmAction(
+                start = { actions.startWatching() },
+                reset = { actions.resetWatching() },
+                finish = { actions.finishWatching() }
+            )
+        },
+        onDismiss = {
+            showDialog = false
+        }
+    )
+}
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -84,11 +183,15 @@ fun MediaActionsFloatingToolbar(
     isTv: Boolean = false,
     canMoveToWatchlist: Boolean = true,
     canSkipSeason: Boolean = true,
+    showStatusButton: Boolean = true,
+    leadingContent: (@Composable () -> Unit)? = null,
 ) {
+    // True when the toolbar holds nothing but the "⋮" button
+    val menuOnly = !showStatusButton && leadingContent == null
     val systemInsets = WindowInsets.systemBars.asPaddingValues()
     val menuItemContentColor = MaterialTheme.colorScheme.surfaceContainer
     val menuItemContentTextStyle = MaterialTheme.typography.labelLarge
-    var uiState by remember { mutableStateOf(UiState()) }
+    var expanded by remember { mutableStateOf(false) }
 
     val density = LocalDensity.current
     val yOffsetPx = remember(density) { with(density) { (-60).dp.roundToPx() } }
@@ -120,33 +223,6 @@ fun MediaActionsFloatingToolbar(
         ).takeIf { actions.delete != null }
     )
 
-    // Options that live in the split-button's chevron popup
-    val statusMenuOptionList = listOfNotNull(
-        MenuItemOptionList(
-            "Move to Watchlist",
-            R.drawable.bookmark_24px,
-            { actions.moveToWatchlist() }
-        ).takeIf { itemStatus == WatchStatus.WATCHING && canMoveToWatchlist },
-        MenuItemOptionList(
-            "Interrupt",
-            R.drawable.pause_24px,
-            { actions.interruptWatching() }, isInterruptOption = true
-        ).takeIf { itemStatus == WatchStatus.WATCHING },
-        MenuItemOptionList(
-            "Dropped",
-            R.drawable.close_24px,
-            { actions.dropItem() }
-        ).takeIf { itemStatus == WatchStatus.WATCHING },
-        MenuItemOptionList(
-            "Skip season",
-            R.drawable.play_arrow_24px,
-            { actions.skipWatching() }
-        ).takeIf {
-            isTv && canSkipSeason &&
-                itemStatus != WatchStatus.FINISHED && itemStatus != WatchStatus.SKIPPED
-        }
-    )
-
     Box(
         Modifier.fillMaxWidth(),
     ) {
@@ -161,52 +237,36 @@ fun MediaActionsFloatingToolbar(
                 .align(Alignment.BottomCenter)
                 .zIndex(1f),
             colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+            contentPadding = if (!menuOnly) {
+                FloatingToolbarDefaults.ContentPadding
+            } else {
+                PaddingValues(8.dp)
+            },
             expanded = true,
             content = {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Box {
-                        SplitStatusButton(
+                    if (showStatusButton) {
+                        MediaStatusActionButton(
                             itemStatus = itemStatus,
-                            hasStatusOptions = statusMenuOptionList.isNotEmpty(),
-                            onMainClick = {
-                                if (itemStatus == WatchStatus.WATCHING) {
-                                    actions.finishWatching()
-                                } else {
-                                    uiState = uiState.copy(showDialog = true)
-                                }
-                            },
-                            onChevronClick = {
-                                uiState = uiState.copy(statusMenuExpanded = !uiState.statusMenuExpanded)
-                            }
+                            actions = actions,
+                            isTv = isTv,
+                            canMoveToWatchlist = canMoveToWatchlist,
+                            canSkipSeason = canSkipSeason
                         )
-
-                        if (uiState.statusMenuExpanded) {
-                            StatusOptionsPopup(
-                                options = statusMenuOptionList,
-                                yOffsetPx = yOffsetPx,
-                                menuItemContentColor = menuItemContentColor,
-                                menuItemContentTextStyle = menuItemContentTextStyle,
-                                onDismiss = { uiState = uiState.copy(statusMenuExpanded = false) },
-                                onOptionSelected = { option ->
-                                    uiState = uiState.copy(statusMenuExpanded = false)
-                                    option.action()
-                                }
-                            )
-                        }
                     }
 
                     Box {
-                        FilledIconButton(
-                            modifier = Modifier.size(48.dp),
-                            onClick = { uiState = uiState.copy(expanded = !uiState.expanded) },
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                        ) {
+                        val menuIconColor = if (!menuOnly) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            LocalContentColor.current
+                        }
+
+                        val menuIcon: @Composable () -> Unit = {
                             AnimatedContent(
-                                targetState = uiState.expanded,
+                                targetState = expanded,
                                 transitionSpec = {
                                     (fadeIn(animationSpec = tween(220)) + scaleIn(initialScale = 0.6f))
                                         .togetherWith(
@@ -217,21 +277,36 @@ fun MediaActionsFloatingToolbar(
                             ) { isExpanded ->
                                 Symbol(
                                     if (isExpanded) R.drawable.close_24px else R.drawable.more_vert_24px,
-                                    color = MaterialTheme.colorScheme.primaryContainer
+                                    color = menuIconColor
                                 )
                             }
                         }
 
-                        if (uiState.expanded) {
+                        if (!menuOnly) {
+                            FilledIconButton(
+                                modifier = Modifier.size(48.dp),
+                                onClick = { expanded = !expanded },
+                                colors = IconButtonDefaults.iconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
+                            ) { menuIcon() }
+                        } else {
+                            IconButton(
+                                modifier = Modifier.size(48.dp),
+                                onClick = { expanded = !expanded }
+                            ) { menuIcon() }
+                        }
+
+                        if (expanded) {
                             Popup(
                                 alignment = Alignment.BottomEnd,
                                 offset = IntOffset(0, yOffsetPx),
-                                onDismissRequest = { uiState = uiState.copy(expanded = false) },
+                                onDismissRequest = { expanded = false },
                                 properties = PopupProperties(focusable = true)
                             ) {
                                 var isVisible by remember { mutableStateOf(false) }
 
-                                androidx.compose.runtime.LaunchedEffect(Unit) {
+                                LaunchedEffect(Unit) {
                                     isVisible = true
                                 }
 
@@ -278,7 +353,7 @@ fun MediaActionsFloatingToolbar(
                                         ) {
                                             Surface(
                                                 onClick = {
-                                                    uiState = uiState.copy(expanded = false)
+                                                    expanded = false
                                                     option.action()
                                                 },
                                                 shape = CircleShape,
@@ -289,8 +364,9 @@ fun MediaActionsFloatingToolbar(
                                                     modifier = Modifier
                                                         .padding(horizontal = 18.dp, vertical = 10.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                                                 ) {
+                                                    leadingContent?.invoke()
                                                     Symbol(
                                                         option.leading,
                                                         color = menuItemContentColor
@@ -312,23 +388,6 @@ fun MediaActionsFloatingToolbar(
             },
         )
     }
-
-    TextAlertDialog(
-        show = uiState.showDialog,
-        title = "Watch status",
-        message = itemStatus.dialogMessage(isTv = isTv),
-        confirmText = "Confirm",
-        onConfirm = {
-            itemStatus.confirmAction(
-                start = { actions.startWatching() },
-                reset = { actions.resetWatching() },
-                finish = { actions.finishWatching() }
-            )
-        },
-        onDismiss = {
-            uiState = uiState.copy(showDialog = false)
-        }
-    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -337,10 +396,20 @@ private fun SplitStatusButton(
     itemStatus: WatchStatus,
     hasStatusOptions: Boolean,
     onMainClick: () -> Unit,
-    onChevronClick: () -> Unit
+    onChevronClick: () -> Unit,
+    solid: Boolean = false
 ) {
-    val containerColor = MaterialTheme.colorScheme.surfaceContainer
-    val contentColor = MaterialTheme.colorScheme.onSurface
+    // On a page the pill needs its own colour, or it blends into the background
+    val containerColor = if (solid) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val contentColor = if (solid) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
 
     val mainShape = if (hasStatusOptions) {
         RoundedCornerShape(
@@ -416,38 +485,41 @@ private fun SplitStatusButton(
 private fun StatusOptionsPopup(
     options: List<MenuItemOptionList>,
     yOffsetPx: Int,
+    opensDownward: Boolean,
     menuItemContentColor: androidx.compose.ui.graphics.Color,
     menuItemContentTextStyle: androidx.compose.ui.text.TextStyle,
     onDismiss: () -> Unit,
     onOptionSelected: (MenuItemOptionList) -> Unit
 ) {
     Popup(
-        alignment = Alignment.BottomEnd,
+        alignment = if (opensDownward) Alignment.TopCenter else Alignment.BottomEnd,
         offset = IntOffset(0, yOffsetPx),
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true)
     ) {
         var isVisible by remember { mutableStateOf(false) }
 
-        androidx.compose.runtime.LaunchedEffect(Unit) {
+        LaunchedEffect(Unit) {
             isVisible = true
         }
 
         Column(
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalAlignment = Alignment.End
+            horizontalAlignment = if (opensDownward) Alignment.CenterHorizontally else Alignment.End
         ) {
             val totalCount = options.size
 
             options.forEachIndexed { index, option ->
-                val staggerDelay = (totalCount - 1 - index) * 45
+                val staggerDelay = (if (opensDownward) index else totalCount - 1 - index) * 45
 
                 androidx.compose.animation.AnimatedVisibility(
                     visible = isVisible,
                     enter = fadeIn(
                         animationSpec = tween(durationMillis = 200, delayMillis = staggerDelay)
                     ) + slideInVertically(
-                        initialOffsetY = { fullHeight -> fullHeight / 2 },
+                        initialOffsetY = { fullHeight ->
+                            if (opensDownward) -fullHeight / 2 else fullHeight / 2
+                        },
                         animationSpec = tween(
                             durationMillis = 280,
                             delayMillis = staggerDelay,
@@ -464,7 +536,9 @@ private fun StatusOptionsPopup(
                     exit = fadeOut(
                         animationSpec = tween(150)
                     ) + slideOutVertically(
-                        targetOffsetY = { fullHeight -> fullHeight / 2 },
+                        targetOffsetY = { fullHeight ->
+                            if (opensDownward) -fullHeight / 2 else fullHeight / 2
+                        },
                         animationSpec = tween(150)
                     ) + scaleOut(
                         targetScale = 0.6f,

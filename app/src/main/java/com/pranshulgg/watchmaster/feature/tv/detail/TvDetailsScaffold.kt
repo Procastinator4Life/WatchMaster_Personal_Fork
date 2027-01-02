@@ -80,6 +80,12 @@ import com.pranshulgg.watchmaster.core.ui.theme.WatchMasterTheme
 import com.pranshulgg.watchmaster.core.ui.theme.rememberArtworkColor
 import com.materialkolor.PaletteStyle
 
+import androidx.compose.ui.platform.LocalConfiguration
+import com.pranshulgg.watchmaster.feature.shared.media.ui.MediaStatusActionButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import com.pranshulgg.watchmaster.core.ui.components.media.MediaStatusSection
+
 @OptIn(
     ExperimentalMaterial3ExpressiveApi::class,
     ExperimentalMaterial3Api::class
@@ -185,74 +191,98 @@ private fun TvDetailsScaffoldContent(
                 it.status == WatchStatus.INTERRUPTED)
     }
 
+    val isPhone = LocalConfiguration.current.smallestScreenWidthDp < 600
+
+    val canMoveToWatchlist = season.seasonNumber == 1 &&
+        (season.lastEpWatched == null || season.lastEpWatched == 0)
+
+    val mediaActions = FloatingToolbarMediaActionsParams(
+        startWatching = {
+            watchlistViewModel.startSeason(
+                season.showId,
+                season.seasonNumber
+            )
+        },
+        finishWatching = {
+            if ((season.seasonUserRating ?: 0.0) > 0.0) {
+                watchlistViewModel.finishSeason(
+                    showId = season.showId,
+                    seasonNumber = season.seasonNumber,
+                    lastEpNumber = season.episodeCount
+                )
+            } else {
+                viewModel.showRatingDialog(finishAfterRating = true)
+            }
+        },
+        showRating = {
+            viewModel.showRatingDialog(
+                originalRating = season.seasonUserRating?.toFloat() ?: 0f
+            )
+        },
+        interruptWatching = {
+            watchlistViewModel.interruptSeason(
+                season.showId,
+                season.seasonNumber
+            )
+        },
+        skipWatching = {
+            watchlistViewModel.skipSeason(
+                showId = season.showId,
+                seasonNumber = season.seasonNumber
+            )
+        },
+        togglePin = {
+            watchlistItem?.let {
+                watchlistViewModel.setPinned(
+                    season.showId,
+                    !it.isPinned
+                )
+            }
+        },
+        openLists = { viewModel.showListsSheet() },
+        changeBackdrop = { viewModel.showChangeBackdropSheet() },
+        moveToWatchlist = {
+            watchlistViewModel.moveSeasonToWatchlist(season.showId, season.seasonNumber)
+        },
+        dropItem = { watchlistViewModel.dropSeason(season.showId, season.seasonNumber) },
+        resetWatching = {
+            watchlistItem?.let {
+                if (it.isDropped) {
+                    watchlistViewModel.unDropSeason(season.showId, season.seasonNumber)
+                } else {
+                    watchlistViewModel.resetSeason(season.showId, season.seasonNumber)
+                }
+            }
+        },
+    )
+
+    // On phones the status button sits in the page, under the badges
+    val statusButton: (@Composable () -> Unit)? = if (isPhone) {
+        {
+            MediaStatusActionButton(
+                itemStatus = season.status,
+                actions = mediaActions,
+                isTv = true,
+                canMoveToWatchlist = canMoveToWatchlist,
+                canSkipSeason = canSkipSeason,
+                opensDownward = true
+            )
+        }
+    } else null
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         bottomBar = {
             MediaActionsFloatingToolbar(
                 scrollBehavior,
                 season.status,
-                actions = FloatingToolbarMediaActionsParams(
-                    startWatching = {
-                        watchlistViewModel.startSeason(
-                            season.showId,
-                            season.seasonNumber
-                        )
-                    },
-                    finishWatching = {
-                        if ((season.seasonUserRating ?: 0.0) > 0.0) {
-                            watchlistViewModel.finishSeason(
-                                showId = season.showId,
-                                seasonNumber = season.seasonNumber,
-                                lastEpNumber = season.episodeCount
-                            )
-                        } else {
-                            viewModel.showRatingDialog(finishAfterRating = true)
-                        }
-                    },
-                    showRating = {
-                        viewModel.showRatingDialog(
-                            originalRating = season.seasonUserRating?.toFloat() ?: 0f
-                        )
-                    },
-                    interruptWatching = {
-                        watchlistViewModel.interruptSeason(
-                            season.showId,
-                            season.seasonNumber
-                        )
-                    },
-                    skipWatching = {
-                        watchlistViewModel.skipSeason(
-                            showId = season.showId,
-                            seasonNumber = season.seasonNumber
-                        )
-                    },
-                    togglePin = {
-                        watchlistItem?.let {
-                            watchlistViewModel.setPinned(
-                                season.showId,
-                                !it.isPinned
-                            )
-                        }
-                    },
-                    openLists = { viewModel.showListsSheet() },
-                    changeBackdrop = { viewModel.showChangeBackdropSheet() },
-                    moveToWatchlist = { watchlistViewModel.moveSeasonToWatchlist(season.showId, season.seasonNumber) },
-                    dropItem = { watchlistViewModel.dropSeason(season.showId, season.seasonNumber) },
-                    resetWatching = {
-                        watchlistItem?.let {
-                            if (it.isDropped) {
-                                watchlistViewModel.unDropSeason(season.showId, season.seasonNumber)
-                            } else {
-                                watchlistViewModel.resetSeason(season.showId, season.seasonNumber)
-                            }
-                        }
-                    },
-                ),
+                actions = mediaActions,
                 isPinned = isSeriesPinned,
                 isTv = true,
-                canMoveToWatchlist = season.seasonNumber == 1 &&
-                    (season.lastEpWatched == null || season.lastEpWatched == 0),
-                canSkipSeason = canSkipSeason
+                canMoveToWatchlist = canMoveToWatchlist,
+                canSkipSeason = canSkipSeason,
+                showStatusButton = !isPhone,
+                leadingContent = null
             )
         }
     ) { _ ->
@@ -268,7 +298,8 @@ private fun TvDetailsScaffoldContent(
                 targetEpisodeNumber = targetEpisodeNumber,
                 onSeasonClick = {
                     showSeasonMenu = true
-                }
+                },
+                statusButton = statusButton,
             )
         }
     }

@@ -37,6 +37,7 @@ import com.pranshulgg.watchmaster.core.ui.components.media.PosterBox
 import com.pranshulgg.watchmaster.core.ui.components.media.PosterPlaceholder
 import com.pranshulgg.watchmaster.data.getMovieGenreNames
 import com.pranshulgg.watchmaster.feature.shared.WatchlistViewModel
+import com.pranshulgg.watchmaster.core.prefs.DisplayPrefs
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -95,14 +96,16 @@ fun SearchItemInfoSheetContent(
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     )
-                    Spacer(Modifier.width(3.dp))
-                    MediaChip(
-                        "%.1f".format(item.avg_rating),
-                        containerColor = MaterialTheme.colorScheme.tertiary,
-                        contentColor = MaterialTheme.colorScheme.onTertiary,
-                        shapeRadius = ShapeRadius.Small,
-                        icon = R.drawable.star_24px
-                    )
+                    if (!DisplayPrefs.hideRatings) {
+                        Spacer(Modifier.width(3.dp))
+                        MediaChip(
+                            "%.1f".format(item.avg_rating),
+                            containerColor = MaterialTheme.colorScheme.tertiary,
+                            contentColor = MaterialTheme.colorScheme.onTertiary,
+                            shapeRadius = ShapeRadius.Small,
+                            icon = R.drawable.star_24px
+                        )
+                    }
                 }
 
             }

@@ -40,6 +40,10 @@ import com.pranshulgg.watchmaster.feature.tv.detail.components.TvHeroHeader
 import kotlinx.coroutines.launch
 import kotlin.text.get
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TvDetailsContent(
@@ -51,7 +55,9 @@ fun TvDetailsContent(
     watchlistViewModel: WatchlistViewModel,
     episodes: List<TvEpisodeEntity>,
     targetEpisodeNumber: Int? = null,
-    onSeasonClick: () -> Unit
+    onSeasonClick: () -> Unit,
+    statusButton: (@Composable () -> Unit)? = null,
+    showSeasonBox: Boolean = true
 ) {
 
 
@@ -126,10 +132,21 @@ fun TvDetailsContent(
                         SnackbarManager.show("Rating removed")
                     }
                 )
+                    statusButton?.let { button ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp, bottom = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            button()
+                        }
+                    }
                     MediaStatusSection(
                         status = season.status,
                         seasonNumber = season.seasonNumber,
                         isDropped = watchlistItem?.isDropped == true,
+                        showSeasonButton = showSeasonBox,
                         onClick = onSeasonClick
                     )
                     OverviewSection(tvItem.overview)

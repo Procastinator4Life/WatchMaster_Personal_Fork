@@ -24,12 +24,38 @@ import com.pranshulgg.watchmaster.core.ui.components.Symbol
 import com.pranshulgg.watchmaster.core.ui.theme.LocalStatusColors
 import com.pranshulgg.watchmaster.core.ui.theme.ShapeRadius
 
+/** The outlined "Season N" / "Where to watch" button, exactly as it was. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SeasonPickerButton(
+    seasonNumber: Int?,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        modifier = modifier.height(48.dp),
+        onClick = onClick,
+        contentPadding = ButtonDefaults.contentPaddingFor(48.dp),
+        shapes = ButtonDefaults.shapes()
+    ) {
+        Text(
+            text = if (seasonNumber != null) {
+                "Season $seasonNumber"
+            } else {
+                "Where to watch"
+            },
+            style = MaterialTheme.typography.titleMedium
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MediaStatusSection(
     status: WatchStatus,
     seasonNumber: Int? = null,
     isDropped: Boolean = false,
+    showSeasonButton: Boolean = true,
     onClick: () -> Unit = {}
 ) {
     val colorScheme = MaterialTheme.colorScheme
@@ -99,25 +125,14 @@ fun MediaStatusSection(
             }
         }
 
-        Spacer(Modifier.width(8.dp))
+        if (showSeasonButton) {
+            Spacer(Modifier.width(8.dp))
 
-        OutlinedButton(
-            modifier = Modifier
-                .height(48.dp)
-                .weight(1f),
-            onClick = onClick,
-            contentPadding = ButtonDefaults.contentPaddingFor(48.dp),
-            shapes = ButtonDefaults.shapes()
-        ) {
-            Text(
-                text = if (seasonNumber != null) {
-                    "Season $seasonNumber"
-                } else {
-                    "Where to watch"
-                },
-                style = MaterialTheme.typography.titleMedium
+            SeasonPickerButton(
+                seasonNumber = seasonNumber,
+                modifier = Modifier.weight(1f),
+                onClick = onClick
             )
         }
-
     }
 }

@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import android.content.Context
 import android.net.Uri
+import com.pranshulgg.watchmaster.core.prefs.DisplayPrefs
 
 @Composable
 fun SettingsScreen(navController: NavController) {
@@ -229,6 +230,16 @@ fun SettingsScreen(navController: NavController) {
                         selectedOption = prefs.defaultTab,
                         onOptionSelected = {
                             prefs.setDefaultTab(it)
+                        }
+                    ),
+                    SettingTile.SwitchTile(
+                        leading = { SettingsTileIcon(R.drawable.star_24px) },
+                        title = "Hide ratings",
+                        description = "Hide TMDB ratings on movie and show badges",
+                        checked = DisplayPrefs.hideRatings,
+                        enabled = true,
+                        onCheckedChange = { checked ->
+                            DisplayPrefs.setHideRatings(context, checked)
                         }
                     )
                 )

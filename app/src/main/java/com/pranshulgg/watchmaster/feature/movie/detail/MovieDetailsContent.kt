@@ -35,6 +35,10 @@ import com.pranshulgg.watchmaster.feature.shared.media.components.CastMovieSecti
 import com.pranshulgg.watchmaster.feature.shared.media.components.NotesSection
 import com.pranshulgg.watchmaster.feature.shared.media.components.OverviewSection
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MovieDetailsContent(
@@ -43,7 +47,9 @@ fun MovieDetailsContent(
     navController: NavController,
     scrollBehavior: FloatingToolbarScrollBehavior,
     viewModel: MovieDetailsViewModel,
-    watchlistViewModel: WatchlistViewModel
+    watchlistViewModel: WatchlistViewModel,
+    statusButton: (@Composable () -> Unit)? = null,
+    showWhereToWatch: Boolean = true
 ) {
     val isFinished = watchlistItem?.status == WatchStatus.FINISHED
 
@@ -104,9 +110,22 @@ fun MovieDetailsContent(
                             SnackbarManager.show("Rating removed")
                         }
                     )
+
+                    statusButton?.let { button ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp, bottom = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            button()
+                        }
+                    }
+
                     MediaStatusSection(
                         status = watchlistItem.status,
                         isDropped = watchlistItem.isDropped,
+                        showSeasonButton = showWhereToWatch,
                         onClick = { viewModel.showWatchProviderSheet(movieItem.watchProviders?.results["US"]) })
                     OverviewSection(movieItem.overview)
                     NotesSection(

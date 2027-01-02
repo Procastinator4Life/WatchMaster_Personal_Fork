@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pranshulgg.watchmaster.core.prefs.DisplayPrefs
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -41,6 +42,7 @@ fun WatchMasterApp() {
     val watchlistViewModel: WatchlistViewModel = hiltViewModel()
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
+    remember { DisplayPrefs.load(context) }
     val syncScope = rememberCoroutineScope()
 
     DisposableEffect(lifecycleOwner) {

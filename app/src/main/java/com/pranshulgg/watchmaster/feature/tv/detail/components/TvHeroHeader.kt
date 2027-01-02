@@ -41,6 +41,7 @@ import com.pranshulgg.watchmaster.data.local.entity.SeasonEntity
 import com.pranshulgg.watchmaster.data.local.entity.TvBundle
 import com.pranshulgg.watchmaster.data.local.entity.WatchlistItemEntity
 import androidx.compose.ui.platform.LocalConfiguration
+import com.pranshulgg.watchmaster.core.prefs.DisplayPrefs
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -161,10 +162,10 @@ fun TvHeroHeader(
                     GenreChip(text)
                 }
 
-                GenreChip(
-                    "%.1f".format(watchlistItem?.avgRating),
-                    rating = true
-                )
+                val avgRating = watchlistItem?.avgRating
+                if (avgRating != null && !DisplayPrefs.hideRatings) {
+                    GenreChip("%.1f".format(avgRating), rating = true)
+                }
             }
         }
     }
